@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Puracé · ríos en realidad aumentada</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: system-ui, sans-serif; }
+  #ar { position: absolute; inset: 0; z-index: 0; }
+  #hud { position: absolute; left: 0; right: 0; top: 0; padding: 10px 12px; display: flex; gap: 8px; align-items: center;
+         background: linear-gradient(#000a, #0000); color: #fff; z-index: 10; font-size: 14px; }
+  #estado { flex: 1; }
+  button { background: #ffffffe6; border: 0; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  button.on { background: #7fd3ff; }
+  #panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 55%; overflow: auto; background: #000c; color: #fff;
+           padding: 10px 14px 18px; z-index: 10; display: none; font-size: 13px; }
+  #panel.open { display: block; }
+  .row { display: grid; grid-template-columns: 9.5em 1fr 5.5em; align-items: center; gap: 8px; margin: 6px 0; }
+  .row input { width: 100%; }
+  .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { color: #bbb; font-size: 12px; margin: 6px 0 10px; line-height: 1.4; }
+  #inicio { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            gap: 14px; color: #fff; text-align: center; padding: 24px; background: #111; }
+  #inicio h1 { font-size: 22px; margin: 0; font-weight: 600; }
+  #inicio p { margin: 0; color: #ccc; max-width: 30em; line-height: 1.5; }
+  #inicio button { font-size: 16px; padding: 12px 18px; }
+  #msg { color: #9fd8ff; min-height: 1.4em; }
+  #err { display: none; color: #fff; background: #a32d2d; border-radius: 8px; padding: 10px 12px; font: 12px/1.4 monospace;
+         text-align: left; max-width: 34em; white-space: pre-wrap; word-break: break-word; }
+</style>
+<script async src="./es-module-shims.js"></script>
+<script type="importmap-shim">
+{ "imports": {
+  "three": "./three.module.js",
+  "three/addons/lines/LineSegments2.js": "./LineSegments2.js",
+  "three/addons/lines/LineSegmentsGeometry.js": "./LineSegmentsGeometry.js",
+  "three/addons/lines/LineMaterial.js": "./LineMaterial.js",
+  "three/addons/controls/OrbitControls.js": "./OrbitControls.js",
+  "three/addons/renderers/CSS3DRenderer.js": "./CSS3DRenderer.js",
+  "mindar-image-three": "./mindar-image-three.prod.js"
+} }
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "./three.module.js",
+  "three/addons/lines/LineSegments2.js": "./LineSegments2.js",
+  "three/addons/lines/LineSegmentsGeometry.js": "./LineSegmentsGeometry.js",
+  "three/addons/lines/LineMaterial.js": "./LineMaterial.js",
+  "three/addons/controls/OrbitControls.js": "./OrbitControls.js",
+  "three/addons/renderers/CSS3DRenderer.js": "./CSS3DRenderer.js",
+  "mindar-image-three": "./mindar-image-three.prod.js"
+} }
+</script>
+</head>
+<body>
+<div id="inicio">
+  <h1>Volcán Puracé · ríos en realidad aumentada</h1>
+  <p>Pon las cuatro hojas marcadoras alrededor de la maqueta, con la flecha hacia ella. Apunta el celular a cualquiera de las hojas y luego mueve la vista sobre la maqueta.</p>
+  <button id="btnAR">Abrir cámara</button>
+  <button id="btnPrev">Vista previa sin cámara</button>
+  <div id="msg"></div>
+  <div id="err"></div>
+</div>
+<div id="ar"></div>
+<div id="hud">
+  <span id="estado">Cargando…</span>
+  <button id="bFlujo" class="on">Flujo</button>
+  <button id="bMalla">Guías</button>
+  <button id="bCal">Ajustes</button>
+</div>
+<div id="panel">
+  <div class="note">Los ajustes se guardan en este celular. Mide con regla y ajusta hasta que los ríos caigan en los cauces de la maqueta.</div>
+  <div id="sliders"></div>
+  <button id="bReset">Restablecer esta hoja</button>
+</div>
+
+<script>
+(function () {
+  var msg = document.getElementById('msg'), err = document.getElementById('err');
+  function showErr(t) { err.style.display = 'block'; err.textContent += (err.textContent ? '\n' : '') + t; }
+  window.addEventListener('error', function (e) { showErr('Error: ' + (e.message || e) + (e.filename ? '\n' + e.filename + ':' + e.lineno : '')); });
+  window.addEventListener('unhandledrejection', function (e) { showErr('Error: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)); });
+  if (location.protocol === 'file:') showErr('Abriste el archivo directo. Debe abrirse desde GitHub Pages (https), no como archivo local.');
+  var busy = false;
+  function go(mode) {
+    if (busy) return; busy = true;
+    msg.textContent = 'Cargando datos…';
+    fetch('./purace_data.json').then(function (r) {
+      if (!r.ok) throw new Error('No encuentro purace_data.json (' + r.status + '). ¿Lo subiste al repositorio junto a index.html?');
+      return r.json();
+    }).then(function (d) {
+      window.__PURACE_DATA = d;
+      msg.textContent = 'Cargando librerías 3D…';
+      var imp = window.importShim ? window.importShim : function (u) { return import(u); };
+      return imp('./app.js');
+    }).then(function (app) {
+      msg.textContent = mode === 'ar' ? 'Abriendo cámara…' : 'Preparando vista previa…';
+      return mode === 'ar' ? app.startAR() : app.startPreview();
+    }).catch(function (e) {
+      busy = false; msg.textContent = '';
+      document.getElementById('inicio').style.display = 'flex';
+      showErr((e && (e.message || e)) + '');
+    });
+  }
+  document.getElementById('btnAR').addEventListener('click', function () { go('ar'); });
+  document.getElementById('btnPrev').addEventListener('click', function () { go('prev'); });
+  if (/[?&]preview/.test(location.search)) go('prev');
+  msg.textContent = 'Listo. Toca un botón.';
+})();
+</script>
+
+</body>
+</html>

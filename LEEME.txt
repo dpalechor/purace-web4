@@ -1,0 +1,40 @@
+PURACÉ · RÍOS EN REALIDAD AUMENTADA SOBRE LA MAQUETA
+=====================================================
+
+Contenido de la carpeta
+  index.html          la página (cámara + modo vista previa)
+  targets.mind        el archivo con las 4 hojas marcadoras compiladas
+  purace_data.json    ríos (del PDF de hidrografía) con su cota y la malla del DEM de 20 m
+  marcador_*.jpg      imágenes de las hojas (solo para la vista previa)
+  *.js                three.js y MindAR, incluidos para no depender de internet (todo va suelto, sin carpetas)
+
+1. PUBLICAR
+  Sube TODOS los archivos (son archivos sueltos, no hay carpetas) a un repositorio de GitHub y activa GitHub Pages,
+  igual que hiciste con el mapa impreso. La cámara del celular solo funciona con https,
+  por eso no sirve abrir index.html directo desde el computador.
+  Prueba primero:  https://TU_USUARIO.github.io/TU_REPO/index.html?preview
+
+2. IMPRIMIR LAS HOJAS (hojas_marcadoras_AR.pdf)
+  Imprime al 100 % (tamaño real). La imagen debe medir 25,0 x 18,0 cm.
+  Si mide distinto, pon la medida real en Ajustes > "Ancho impreso de la hoja".
+  Recorta el margen blanco del lado de la flecha.
+  Para que no se ondulen, pégalas sobre cartón.
+
+3. COLOCARLAS
+  Una hoja en cada lado de la maqueta (S, N, E, O), centrada en ese lado,
+  con la flecha "BORDE HACIA LA MAQUETA" tocando o casi tocando la base.
+  Mide la distancia entre el borde de la imagen y el borde del MARCO del mapa
+  (el borde del terreno, no del cartón) y ponla en Ajustes > "Hoja <-> borde del mapa".
+
+4. CALIBRAR (botón Ajustes; se guarda en el celular)
+  Exageración: 2,25 para esta maqueta.
+  Punto más bajo sobre la mesa: altura del terreno sobre la mesa en el borde norte,
+  a unos 9 cm de la esquina noroeste.
+  Mover / Girar: ajuste fino hasta que los ríos caigan en los cauces.
+  Botón "Malla": dibuja la malla del DEM; sirve para ver si el relieve calza.
+
+5. USAR
+  Mantén siempre una parte de alguna hoja dentro de la imagen de la cámara:
+  la página se ubica con las hojas, no con la maqueta.
+  Funciona mejor con buena luz y sin reflejos sobre las hojas.
+  Botón "Flujo": anima el sentido del agua, aguas abajo.
